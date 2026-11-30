@@ -383,6 +383,8 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      department_request_comments_page:{Args:{target_organization:string;target_request:string;before_comment?:string|null};Returns:unknown}
+      add_department_request_comment:{Args:{target_organization:string;target_request:string;comment_id:string;comment_body:string};Returns:string}
       set_department_request_archived:{Args:{target_organization:string;target_request:string;archived:boolean};Returns:undefined}
       notification_task_targets: {Args:{target_organization:string};Returns:{notification_id:string;task_id:string}[]}
       department_request_library: { Args: { target_organization: string }; Returns: unknown }
