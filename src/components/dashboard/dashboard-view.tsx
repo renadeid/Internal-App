@@ -1,6 +1,6 @@
 "use client"
-import Link from "next/link"
-import { useEffect, useRef, useState } from "react"
+import NextLink from "next/link"
+import { createContext, useContext, useEffect, useRef, useState } from "react"
 import {
   AlertTriangle,
   Building2,
@@ -29,6 +29,13 @@ import { dueInfo, initials, localDateKey, longDate, type DueInfo } from "@/lib/d
 import { scopeDashboard } from "@/lib/dashboard-departments"
 import { useOrganization } from "@/components/auth/organization-provider"
 import { cn } from "@/lib/utils"
+
+const DashboardDepartment=createContext<string|null>(null)
+function Link(props:React.ComponentProps<typeof NextLink>){
+ const department=useContext(DashboardDepartment)
+ const href=department&&typeof props.href==="string"&&["/tasks","/projects","/activity"].includes(props.href)?props.href+"?department="+encodeURIComponent(department):props.href
+ return <NextLink {...props} href={href}/>
+}
 
 const statusLabels: Record<string, string> = {
   todo: "To do",
@@ -537,7 +544,7 @@ function DepartmentDashboardContent({result}:{result:ReadyWorkspace}) {
    </div>
    <p role="status" className="text-sm text-muted-foreground">{department?department.name+" dashboard":"All departments dashboard"} · Showing content you have permission to view.</p>
   </section>
-  <DashboardContent result={{...result,...scoped}} departmentName={department?.name}/>
+  <DashboardDepartment.Provider value={department?.id??null}><DashboardContent result={{...result,...scoped}} departmentName={department?.name}/></DashboardDepartment.Provider>
  </div>
 }
 

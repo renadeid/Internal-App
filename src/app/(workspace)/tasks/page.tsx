@@ -1,3 +1,5 @@
+import { Suspense } from "react"
+import { DepartmentRouteFilter } from "@/components/workspace/department-route-filter"
 import type { Metadata } from "next"
 
 import { OrganizationTasksView } from "@/components/tasks/organization-tasks-view"
@@ -7,5 +9,5 @@ export const metadata: Metadata = {
 }
 
 export default function TasksPage() {
-  return <OrganizationTasksView />
+  return <Suspense fallback={<p>Loading tasks…</p>}><DepartmentRouteFilter><OrganizationTasksView /></DepartmentRouteFilter></Suspense>
 }

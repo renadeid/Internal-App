@@ -1,3 +1,5 @@
+import { Suspense } from "react"
+import { DepartmentRouteFilter } from "@/components/workspace/department-route-filter"
 import type { Metadata } from "next"
 
 import { ActivityTimeline } from "@/components/activity/activity-timeline"
@@ -14,7 +16,7 @@ export default function ActivityPage() {
         title="Activity"
         description="What changed across projects, tasks and reviews, day by day. Each item opens the place that work lives."
       />
-      <ActivityTimeline />
+      <Suspense fallback={<p>Loading activity…</p>}><DepartmentRouteFilter><ActivityTimeline /></DepartmentRouteFilter></Suspense>
     </div>
   )
 }
