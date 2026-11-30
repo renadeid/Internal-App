@@ -37,6 +37,12 @@ function Link(props:React.ComponentProps<typeof NextLink>){
  return <NextLink {...props} href={href}/>
 }
 
+const DashboardProjectDepartments=createContext<Map<string,string[]>>(new Map())
+function DepartmentLabel({projectId,onDark=false}:{projectId:string;onDark?:boolean}){
+ const names=useContext(DashboardProjectDepartments).get(projectId)??[]
+ return <span className="mt-2 flex flex-wrap gap-1.5" aria-label="Department">{(names.length?names:["Department unavailable"]).map(name=><span key={name} className={cn("inline-flex rounded-md px-2 py-0.5 text-[11px] font-medium",onDark?"bg-white/15 text-white":"bg-primary/10 text-primary")}>{name}</span>)}</span>
+}
+
 const statusLabels: Record<string, string> = {
   todo: "To do",
   in_progress: "In progress",
@@ -154,7 +160,7 @@ function FocusTile({ task, openCount }: { task: DayTask | undefined; openCount: 
               <dd className="mt-1 text-lg leading-snug font-semibold">
                 <Link href={"/projects/" + task.projectId} className="hover:underline">
                   {task.projectName || "Project"}
-                </Link>
+                </Link><DepartmentLabel projectId={task.projectId} onDark/>
               </dd>
             </div>
             <div>
@@ -403,7 +409,7 @@ function TaskListTile({ tasks, delay }: { tasks: DayTask[]; delay: number }) {
                 <Link href={"/tasks/" + task.id} className="block truncate text-sm font-medium hover:text-primary">
                   {task.title}
                 </Link>
-                <p className="truncate text-xs text-muted-foreground">{task.projectName || "Project"}</p>
+                <p className="truncate text-xs text-muted-foreground">{task.projectName || "Project"}</p><DepartmentLabel projectId={task.projectId}/>
               </div>
               <DueBadge due={task.due} />
               <StatusChip status={task.status} />
@@ -423,12 +429,13 @@ function TaskListTile({ tasks, delay }: { tasks: DayTask[]; delay: number }) {
 }
 
 function ActivityTile({ delay, activity }: { delay: number; activity: ReadyWorkspace["activity"] }) {
+ const projectDepartments=useContext(DashboardProjectDepartments)
   return (
     <section className={cn(tile, "col-span-2")} style={tileDelay(delay)} aria-label="Recent activity">
       <TileTitle href="/activity" action="View all">
         Recent activity
       </TileTitle>
-      <LiveActivityList limit={5} items={activity} />
+      <LiveActivityList limit={5} items={activity.map(event=>({...event,departmentLabel:event.project_id?projectDepartments.get(event.project_id)?.join(", "):undefined}))} />
     </section>
   )
 }
@@ -456,7 +463,7 @@ function ProjectsTile({ projects, tasks, today, delay, wide }: { projects: Organ
                   <span className="min-w-0 truncate text-sm font-semibold group-hover:text-primary">{project.name}</span>
                   <StatusChip status={project.status} />
                 </div>
-                <div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
+                <DepartmentLabel projectId={project.id}/><div className="mt-2 h-1.5 overflow-hidden rounded-full bg-muted">
                   <div
                     className="roaya-progress-fill h-full rounded-full bg-[linear-gradient(90deg,var(--color-navy-500),var(--color-teal-500))]"
                     style={{ width: percent + "%" }}
@@ -531,6 +538,10 @@ function DepartmentDashboardContent({result}:{result:ReadyWorkspace}) {
  const [selected,setSelected]=useState<string|null>(null)
  const department=result.departments.find(d=>d.id===selected)??null
  const scoped=scopeDashboard(result,department?.id??null)
+ const projectDepartments=new Map(result.projects.map(project=>{
+  const ids=new Set([project.leadDepartmentId,...result.projectDepartments.filter(link=>link.project_id===project.id).map(link=>link.department_id)])
+  return [project.id,result.departments.filter(d=>ids.has(d.id)).map(d=>d.name)] as const
+ }))
  return <div className="grid gap-6">
   <section aria-label="Choose dashboard department" className="grid gap-3">
    <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="text-lg font-semibold">Your departments</h2><p className="text-xs text-muted-foreground">Choose a department to focus your dashboard</p></div>
@@ -544,7 +555,7 @@ function DepartmentDashboardContent({result}:{result:ReadyWorkspace}) {
    </div>
    <p role="status" className="text-sm text-muted-foreground">{department?department.name+" dashboard":"All departments dashboard"} · Showing content you have permission to view.</p>
   </section>
-  <DashboardDepartment.Provider value={department?.id??null}><DashboardContent result={{...result,...scoped}} departmentName={department?.name}/></DashboardDepartment.Provider>
+  <DashboardProjectDepartments.Provider value={projectDepartments}><DashboardDepartment.Provider value={department?.id??null}><DashboardContent result={{...result,...scoped}} departmentName={department?.name}/></DashboardDepartment.Provider></DashboardProjectDepartments.Provider>
  </div>
 }
 
