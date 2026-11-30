@@ -383,6 +383,8 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      task_checklist_panel:{Args:{target_organization:string;target_task:string};Returns:unknown}
+      change_task_checklist:{Args:{target_organization:string;target_task:string;item_id:string;action:string;item_title?:string;is_complete?:boolean;expected_updated_at?:string|null};Returns:string}
       department_request_comments_page:{Args:{target_organization:string;target_request:string;before_comment?:string|null};Returns:unknown}
       add_department_request_comment:{Args:{target_organization:string;target_request:string;comment_id:string;comment_body:string};Returns:string}
       set_department_request_archived:{Args:{target_organization:string;target_request:string;archived:boolean};Returns:undefined}

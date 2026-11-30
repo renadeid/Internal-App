@@ -10,6 +10,7 @@ import { type OrganizationTask, taskPriorityLabel, taskStatusLabel } from "@/lib
 import { subscribeTaskListRefresh } from "@/lib/auth/task-list-refresh"
 import { surfaceClass } from "@/lib/presentation"
 import { TaskWorkContent } from "./task-work-dialog"
+import {TaskChecklist} from "./task-checklist"
 import { AssignedTaskStatus } from "./assigned-task-status"
 
 export function TaskDetail({ taskId }: { taskId: string }) {
@@ -50,6 +51,7 @@ export function TaskDetail({ taskId }: { taskId: string }) {
    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
     <div className="grid min-w-0 gap-6">
      <section className={surfaceClass+" p-6"}><h2 className="text-lg font-semibold">The brief</h2><p className="mt-3 whitespace-pre-wrap break-words text-sm leading-7 text-muted-foreground">{task.description || "No brief added yet. Ask the task owner to clarify the expected result before submitting."}</p></section>
+     <TaskChecklist key={key} organizationId={organizationId} taskId={task.id}/>
      <section className={surfaceClass+" min-w-0 p-5 sm:p-6"}><h2 className="text-lg font-semibold">Delivery & review</h2><p className="mb-6 mt-1 text-sm leading-6 text-muted-foreground">Keep submitted files, revision notes and review decisions together.</p><TaskWorkContent key={key} organizationId={organizationId} task={task}/></section>
     </div>
     <aside className={surfaceClass+" p-6"}><h2 className="font-semibold">Task workflow</h2><ol className="mt-5 grid gap-5">{["To do","In progress","In review","Done"].map((label,index)=>{const step=["todo","in_progress","in_review","done"].indexOf(task.status);return <li key={label} className="flex items-center gap-3 text-sm"><span className={"flex size-7 shrink-0 items-center justify-center rounded-full text-xs "+(index<=step?"bg-primary/15 text-primary":"bg-muted text-muted-foreground")}>{index<step?<Check className="size-3.5"/>:index+1}</span><span className={index===step?"font-semibold":"text-muted-foreground"}>{label}</span>{index===step?<span className="ml-auto text-xs text-primary">Current</span>:null}</li>})}</ol><p className="mt-5 border-t border-border pt-4 text-xs leading-6 text-muted-foreground">Submit work to start a review. Requested changes return the task to In progress. Approval marks it Done.</p>{task.canUpdateStatus && !task.canWrite && !task.archivedAt ? <div className="mt-4"><AssignedTaskStatus task={task}/></div> : null}</aside>
