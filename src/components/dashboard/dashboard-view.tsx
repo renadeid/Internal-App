@@ -3,6 +3,8 @@ import Link from "next/link"
 import { useEffect, useRef, useState } from "react"
 import {
   AlertTriangle,
+  Building2,
+  LayoutGrid,
   ArrowUpRight,
   CalendarClock,
   CalendarDays,
@@ -24,6 +26,8 @@ import { Button } from "@/components/ui/button"
 import type { OrganizationTask } from "@/lib/auth/organization-tasks"
 import type { OrganizationProject } from "@/lib/auth/organization-projects"
 import { dueInfo, initials, localDateKey, longDate, type DueInfo } from "@/lib/dashboard-dates"
+import { scopeDashboard } from "@/lib/dashboard-departments"
+import { useOrganization } from "@/components/auth/organization-provider"
 import { cn } from "@/lib/utils"
 
 const statusLabels: Record<string, string> = {
@@ -411,13 +415,13 @@ function TaskListTile({ tasks, delay }: { tasks: DayTask[]; delay: number }) {
   )
 }
 
-function ActivityTile({ delay }: { delay: number }) {
+function ActivityTile({ delay, activity }: { delay: number; activity: ReadyWorkspace["activity"] }) {
   return (
     <section className={cn(tile, "col-span-2")} style={tileDelay(delay)} aria-label="Recent activity">
       <TileTitle href="/activity" action="View all">
         Recent activity
       </TileTitle>
-      <LiveActivityList limit={5} />
+      <LiveActivityList limit={5} items={activity} />
     </section>
   )
 }
@@ -509,11 +513,36 @@ export function DashboardView() {
         </Button>
       </div>
     )
-  return <DashboardContent result={result} />
+  return <DepartmentDashboard result={result} />
+}
+
+function DepartmentDashboard({result}:{result:ReadyWorkspace}) {
+ const {activeOrganization}=useOrganization()
+ return <DepartmentDashboardContent key={activeOrganization?.id} result={result}/>
+}
+function DepartmentDashboardContent({result}:{result:ReadyWorkspace}) {
+ const [selected,setSelected]=useState<string|null>(null)
+ const department=result.departments.find(d=>d.id===selected)??null
+ const scoped=scopeDashboard(result,department?.id??null)
+ return <div className="grid gap-6">
+  <section aria-label="Choose dashboard department" className="grid gap-3">
+   <div className="flex flex-wrap items-baseline justify-between gap-2"><h2 className="text-lg font-semibold">Your departments</h2><p className="text-xs text-muted-foreground">Choose a department to focus your dashboard</p></div>
+   <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    {[{id:null,name:"All departments"},...result.departments].map(d=>{
+     const active=department?.id===d.id||(!department&&d.id===null)
+     const count=d.id?scopeDashboard(result,d.id).projects.length:result.projects.length
+     const Icon=d.id?Building2:LayoutGrid
+     return <button key={d.id??"all"} type="button" aria-pressed={active} onClick={()=>setSelected(d.id)} className={cn("flex min-w-0 items-center gap-3 rounded-2xl border p-4 text-left transition-colors focus-visible:outline-2 focus-visible:outline-primary",active?"border-primary bg-primary/10 text-foreground":"border-border bg-card hover:border-primary/40")}><span className={cn("flex size-10 shrink-0 items-center justify-center rounded-xl",active?"bg-primary text-primary-foreground":"bg-muted text-muted-foreground")}><Icon className="size-5"/></span><span className="min-w-0"><span className="block break-words text-sm font-semibold">{d.name}</span><span className="mt-1 block text-xs text-muted-foreground">{count} {count===1?"project":"projects"} available</span></span></button>
+    })}
+   </div>
+   <p role="status" className="text-sm text-muted-foreground">{department?department.name+" dashboard":"All departments dashboard"} · Showing content you have permission to view.</p>
+  </section>
+  <DashboardContent result={{...result,...scoped}} departmentName={department?.name}/>
+ </div>
 }
 
 /** Rendered only in the browser (after the workspace loads), so the clock is read on the client. */
-function DashboardContent({ result }: { result: ReadyWorkspace }) {
+function DashboardContent({ result, departmentName }: { result: ReadyWorkspace; departmentName?:string }) {
   const identity = useCurrentIdentity()
   const [now] = useState(() => new Date())
   const firstName = identity.name.split(/\s+/)[0] || identity.name
@@ -555,7 +584,7 @@ function DashboardContent({ result }: { result: ReadyWorkspace }) {
         <StatTile
           label="Overdue"
           value={overdue}
-          hint={organizationWide ? "Across your organization" : "Assigned to you"}
+          hint={departmentName ? "In "+departmentName : organizationWide ? "Across your organization" : "Assigned to you"}
           icon={AlertTriangle}
           tone="red"
           href="/tasks"
@@ -573,7 +602,7 @@ function DashboardContent({ result }: { result: ReadyWorkspace }) {
         <StatTile
           label={organizationWide ? "Open tasks" : "My open tasks"}
           value={scope.length}
-          hint={review ? `${review} in review` : organizationWide ? "Across your organization" : "Assigned to you"}
+          hint={review ? `${review} in review` : departmentName ? "In "+departmentName : organizationWide ? "Across your organization" : "Assigned to you"}
           icon={organizationWide ? ListTodo : FileSearch}
           tone="navy"
           href="/tasks"
@@ -583,7 +612,7 @@ function DashboardContent({ result }: { result: ReadyWorkspace }) {
         <QuickActionsTile delay={6} />
         {organizationWide ? <WorkloadTile tasks={scope} delay={7} /> : <TaskListTile tasks={myTasks} delay={7} />}
         {organizationWide ? <TaskListTile tasks={myTasks} delay={8} /> : null}
-        <ActivityTile delay={organizationWide ? 9 : 8} />
+        <ActivityTile delay={organizationWide ? 9 : 8} activity={result.activity} />
         <ProjectsTile projects={result.projects} tasks={result.tasks} today={today} delay={organizationWide ? 10 : 9} wide={organizationWide} />
       </div>
     </div>

@@ -82,7 +82,7 @@ export function useNewRowIds(ids: string[]) {
   return fresh
 }
 
-export function LiveActivityList({ limit = 100 }: { limit?: number }) {
+export function LiveActivityList({ limit = 100, items }: { limit?: number; items?: ActivityRow[] }) {
   const { result, refresh } = useLiveWorkspace()
 
   if (!result)
@@ -108,7 +108,7 @@ export function LiveActivityList({ limit = 100 }: { limit?: number }) {
         </Button>
       </div>
     )
-  const rows = (result.activity as ActivityRow[]).slice(0, limit)
+  const rows = (items ?? result.activity as ActivityRow[]).slice(0, limit)
   if (!rows.length) return <p className="py-4 text-sm text-muted-foreground">No activity to show yet.</p>
   return <ActivityRows rows={rows} />
 }
