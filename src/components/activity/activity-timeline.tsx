@@ -1,5 +1,6 @@
 "use client"
 import Link from "next/link"
+import {useDepartmentProjectIds} from "@/components/workspace/department-route-filter"
 import { useEffect, useMemo, useState } from "react"
 import { ArrowUpRight, CalendarDays, Loader2, Search, Sparkles, X } from "lucide-react"
 
@@ -54,6 +55,7 @@ export function ActivityTimeline() {
 
 /** Rendered only in the browser after the workspace loads, so it can read the clock and local storage. */
 function Timeline({ organizationId, result }: { organizationId: string; result: ReadyWorkspace }) {
+  const departmentProjects=useDepartmentProjectIds()
   const storageKey = `roaya-activity-seen:${organizationId}:${result.userId}`
   const [lastVisit] = useState<string | null>(() => {
     try {
@@ -102,6 +104,7 @@ function Timeline({ organizationId, result }: { organizationId: string; result: 
   const all = useMemo(() => {
     const seen = new Set<string>()
     return [...(result.activity as ActivityEventRow[]), ...older]
+      .filter(event=>!departmentProjects||(event.project_id!==null&&departmentProjects.has(event.project_id)))
       .filter((row) => (seen.has(row.id) ? false : (seen.add(row.id), true)))
       .map((row) => {
         const described = describeEvent(row)
@@ -109,7 +112,7 @@ function Timeline({ organizationId, result }: { organizationId: string; result: 
         const isNew = Boolean(lastVisit && !row.isMine && row.created_at > lastVisit)
         return { row, ...described, forYou, isNew, day: localDateKey(new Date(row.created_at)), projectName: row.project_id ? (projectNames.get(row.project_id) ?? null) : null }
       })
-  }, [result.activity, older, myTaskIds, myProjectIds, lastVisit, projectNames])
+  }, [result.activity, older, myTaskIds, myProjectIds, lastVisit, projectNames,departmentProjects])
 
   const inTab = all.filter((event) => tab === "everyone" || event.forYou)
   const needle = query.trim().toLowerCase()

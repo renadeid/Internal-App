@@ -1,0 +1,42 @@
+"use client"
+import {useEffect,useRef,useState} from "react"
+import {Check,ChevronDown,ChevronUp,ListChecks,Pencil,Plus,RefreshCw,RotateCcw,X} from "lucide-react"
+import {Button} from "@/components/ui/button"
+import {Input} from "@/components/ui/input"
+import {getTaskChecklist,changeTaskChecklist} from "@/lib/auth/task-checklist-actions"
+import {subscribeTaskListRefresh} from "@/lib/auth/task-list-refresh"
+import {checklistProgress,type ChecklistAction,type ChecklistItem,type TaskChecklistPanel} from "@/lib/task-checklists"
+import {surfaceClass} from "@/lib/presentation"
+
+export function TaskChecklist({organizationId,taskId}:{organizationId:string;taskId:string}){
+ const [panel,setPanel]=useState<TaskChecklistPanel|null>(null),[error,setError]=useState(""),[notice,setNotice]=useState(""),[generation,setGeneration]=useState(0),[pending,setPending]=useState(false)
+ const [title,setTitle]=useState(""),[editing,setEditing]=useState<ChecklistItem|null>(null),[editTitle,setEditTitle]=useState(""),[showRemoved,setShowRemoved]=useState(false),[expanded,setExpanded]=useState(false)
+ const addId=useRef<string|null>(null),saving=useRef(false),mounted=useRef(true),requestGeneration=useRef(0)
+ useEffect(()=>{mounted.current=true;return()=>{mounted.current=false}},[])
+ useEffect(()=>{let active=true;const request=++requestGeneration.current;getTaskChecklist(organizationId,taskId).then(result=>{if(!active||request!==requestGeneration.current)return;if(result.ok){setPanel(result.panel);setError("")}else setError(result.message)}).catch(()=>{if(active)setError("Checklist could not be loaded. Retry to reconnect.")});return()=>{active=false}},[organizationId,taskId,generation])
+ useEffect(()=>subscribeTaskListRefresh(()=>setGeneration(g=>g+1)),[])
+ async function mutate(action:ChecklistAction,item?:ChecklistItem){
+  if(saving.current)return;saving.current=true;setPending(true);setError("");setNotice("");requestGeneration.current++
+  try{if(action==="add")addId.current??=crypto.randomUUID()
+   const result=await changeTaskChecklist(organizationId,taskId,{id:item?.id??addId.current!,action,title:action==="rename"?editTitle:title,complete:action==="toggle"?!item?.completedAt:undefined,expectedUpdatedAt:item?.updatedAt})
+   if(!mounted.current)return
+   if(result.ok){if(action==="add"){setTitle("");addId.current=null}if(action==="rename")setEditing(null)
+    setNotice(action==="add"?"Step added.":action==="remove"?"Step removed. You can restore it below.":action==="restore"?"Step restored.":action==="rename"?"Step updated.":"Progress saved.")
+    const fresh=await getTaskChecklist(organizationId,taskId);if(!mounted.current)return;if(fresh.ok)setPanel(fresh.panel);else setError(fresh.message)
+   }else{setError(result.message);const fresh=await getTaskChecklist(organizationId,taskId);if(mounted.current&&fresh.ok)setPanel(fresh.panel)}
+  }catch{if(mounted.current)setError("Checklist could not be saved. Your text is kept here; refresh or retry.")}finally{saving.current=false;if(mounted.current)setPending(false)}
+ }
+ const progress=checklistProgress(panel?.items??[]),active=panel?.items.filter(i=>!i.removedAt)??[],removed=panel?.items.filter(i=>i.removedAt)??[],visible=expanded?active:active.slice(0,8)
+ return <section className={surfaceClass+" grid gap-4 p-5 sm:p-6"} aria-label="Task checklist">
+  <header className="flex items-start justify-between gap-3"><div><h2 className="flex items-center gap-2 text-lg font-semibold"><ListChecks className="size-5 text-primary"/>Checklist</h2><p className="mt-1 text-xs leading-5 text-muted-foreground">Track the steps toward delivery. Final approval stays with the reviewer.</p></div><Button type="button" variant="ghost" size="icon-sm" aria-label="Refresh checklist" disabled={pending} onClick={()=>setGeneration(g=>g+1)}><RefreshCw className="size-4"/></Button></header>
+  {error?<p role="alert" className="rounded-lg bg-destructive/5 p-3 text-sm text-destructive">{error}</p>:null}{notice?<p role="status" className="text-xs text-primary">{notice}</p>:null}
+  {!panel?<div><p role="status" className="text-sm text-muted-foreground">{error?"Checklist unavailable.":"Loading checklist…"}</p>{error?<Button variant="outline" size="sm" onClick={()=>setGeneration(g=>g+1)}>Retry checklist</Button>:null}</div>:<>
+   {progress.total?<div><div className="mb-2 flex items-center justify-between text-xs"><span className="text-muted-foreground">{progress.done} of {progress.total} completed</span><span className="font-medium text-primary">{progress.percent}%</span></div><div role="progressbar" aria-label="Checklist completion" aria-valuemin={0} aria-valuemax={progress.total} aria-valuenow={progress.done} className="h-1.5 overflow-hidden rounded-full bg-muted"><div className="h-full rounded-full bg-primary" style={{width:progress.percent+"%"}}/></div></div>:<p className="rounded-xl bg-muted/30 p-4 text-sm text-muted-foreground">{panel.canManage?"Break the task into clear steps. Add the first one below.":"No checklist steps have been added to this task."}</p>}
+   <ul className="divide-y divide-border">{visible.map(item=><li key={item.id} className="flex items-start gap-3 py-3"><input type="checkbox" className="mt-1 size-4 shrink-0 accent-primary" checked={Boolean(item.completedAt)} disabled={pending||!panel.canToggle} aria-label={"Complete step: "+item.title} onChange={()=>void mutate("toggle",item)}/>{editing?.id===item.id?<form className="flex min-w-0 flex-1 flex-wrap gap-2" onSubmit={event=>{event.preventDefault();void mutate("rename",item)}}><Input aria-label="Edit checklist step" maxLength={240} value={editTitle} disabled={pending} onChange={event=>setEditTitle(event.target.value)} className="min-w-32 flex-1"/><Button type="submit" size="icon-sm" aria-label="Save step" disabled={pending||!editTitle.trim()}><Check className="size-3.5"/></Button><Button type="button" variant="ghost" size="icon-sm" aria-label="Cancel editing step" disabled={pending} onClick={()=>setEditing(null)}><X className="size-3.5"/></Button></form>:<><span className={"min-w-0 flex-1 break-words text-sm leading-6 "+(item.completedAt?"text-muted-foreground line-through":"")}>{item.title}</span>{panel.canManage?<div className="flex shrink-0 gap-1"><Button type="button" variant="ghost" size="icon-sm" aria-label={"Edit step: "+item.title} disabled={pending} onClick={()=>{setEditing(item);setEditTitle(item.title)}}><Pencil className="size-3.5"/></Button><Button type="button" variant="ghost" size="icon-sm" aria-label={"Remove step: "+item.title} disabled={pending} onClick={()=>void mutate("remove",item)}><X className="size-3.5"/></Button></div>:null}</>}</li>)}</ul>
+   {active.length>8?<Button variant="ghost" size="sm" onClick={()=>setExpanded(v=>!v)}>{expanded?<ChevronUp className="size-4"/>:<ChevronDown className="size-4"/>}{expanded?"Show fewer steps":"Show all "+active.length+" steps"}</Button>:null}
+   {panel.canManage?<form className="flex gap-2" onSubmit={event=>{event.preventDefault();void mutate("add")}}><Input aria-label="New checklist step" placeholder="Add a clear, actionable step…" value={title} maxLength={240} disabled={pending||progress.total>=50} onChange={event=>{setTitle(event.target.value);addId.current=null}}/><Button type="submit" disabled={pending||!title.trim()||progress.total>=50}><Plus className="size-4"/><span className="hidden sm:inline">Add step</span></Button></form>:null}
+   {!panel.canManage&&!panel.canToggle?<p className="text-xs leading-5 text-muted-foreground">Read only. Changes require task permission and a To do or In progress task.</p>:null}{progress.total>=50?<p className="text-xs text-muted-foreground">50 active steps maximum. Remove a step before adding another.</p>:null}
+   {panel.canManage&&removed.length?<div className="border-t border-border pt-3"><Button type="button" size="sm" variant="ghost" aria-expanded={showRemoved} onClick={()=>setShowRemoved(v=>!v)}>Removed steps ({removed.length})</Button>{showRemoved?<ul className="mt-2 grid gap-2">{removed.map(item=><li key={item.id} className="flex items-center justify-between gap-3 rounded-lg bg-muted/30 px-3 py-2"><span className="break-words text-xs text-muted-foreground">{item.title}</span><Button type="button" variant="ghost" size="sm" disabled={pending||progress.total>=50} onClick={()=>void mutate("restore",item)}><RotateCcw className="size-3.5"/>Restore</Button></li>)}</ul>:null}</div>:null}
+  </>}
+ </section>
+}

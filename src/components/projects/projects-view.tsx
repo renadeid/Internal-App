@@ -1,4 +1,6 @@
 "use client"
+import {useDepartmentProjectIds} from "@/components/workspace/department-route-filter"
+
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react"
 import Link from "next/link"
@@ -74,12 +76,13 @@ export function ProjectsView() {
 
 function ProjectList({ organizationId, organizationName }: { organizationId: string; organizationName: string }) {
   const snapshot = useOrganizationProjects(organizationId)
+  const departmentProjects=useDepartmentProjectIds()
 
   if (snapshot.status === "loading") return <PortfolioSkeleton />
   if (snapshot.status === "error") return <Status message="Projects could not be loaded." />
   if (snapshot.status === "rejected") return <Status message="This organization is not available for your account." />
   if (snapshot.projects.length === 0) return <Status message={`No projects are visible in ${organizationName}. Private projects stay hidden.`} />
-  return <Portfolio organizationId={organizationId} organizationName={organizationName} projects={snapshot.projects} />
+  return <Portfolio organizationId={organizationId} organizationName={organizationName} projects={departmentProjects?snapshot.projects.filter(p=>departmentProjects.has(p.id)):snapshot.projects} />
 }
 
 function readStored<T extends string>(key: string, allowed: readonly T[], fallback: T): T {

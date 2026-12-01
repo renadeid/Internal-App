@@ -21,3 +21,11 @@ Events are emitted by database triggers in the same transaction as the workflow 
 ## Archive and restore
 
 Apply `20261125220000_archive_department_requests.sql`. Super admins can archive or restore any request in their organization; team leads can manage requests for departments where they are managers. Other roles cannot archive, including their own requests. Current requests exclude archived rows. Choose Archived requests to view and restore them. Archive metadata is separate from the acceptance status and task progress. Archived requests cannot be accepted, declined or cancelled until restored. Archiving preserves the linked task and its delivery workflow.
+
+## Request discussions
+
+Apply `20261130200000_department_request_comments.sql`. Discussions are visible to the request sender and the same authorized department reviewers who can already read the request. Members, team leads and Super admins in that audience can comment; archived requests and read-only roles cannot. Assignees do not gain request discussion access just by being assigned the linked task.
+
+Comments are plain text, up to 4,000 characters, with database-stamped author and time. The database serializes posting with archiving, and a client-generated UUID makes retrying one submission idempotent. Twenty comments are loaded per cursor page. Replies notify the sender and department reviewers except the author; notification titles never contain the comment body. The existing request notification access checks continue to apply. Refresh comments to see new replies. No editing or deletion is provided.
+
+Database rollback checks verified sender/reviewer access, unrelated-member denial, tenant isolation, blank/oversized input, idempotent notifications, 20+4 cursor pagination, archive read-only behavior, and denial when the request owner is missing. No temporary request or comment was retained.

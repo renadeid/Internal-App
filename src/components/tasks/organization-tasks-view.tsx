@@ -1,6 +1,7 @@
 "use client"
 
 import Link from "next/link"
+import {useDepartmentProjectIds} from "@/components/workspace/department-route-filter"
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
 import { CalendarDays, ChevronDown, Columns3, List, Lock, Search, X } from "lucide-react"
 
@@ -84,6 +85,7 @@ function readView(): View {
 function OrganizationTaskList({ organizationId, organizationName }: { organizationId: string; organizationName: string }) {
   const [scope, setScope] = useState<TaskScope>("mine")
   const snapshot = useOrganizationTasks(organizationId, scope)
+  const departmentProjects=useDepartmentProjectIds()
 
   return (
     <div className="flex flex-col gap-4">
@@ -92,7 +94,7 @@ function OrganizationTaskList({ organizationId, organizationName }: { organizati
       {snapshot.status === "rejected" ? <Notice>This organization is not available for your account.</Notice> : null}
       {snapshot.status === "unavailable" ? <Notice>These tasks are not available.</Notice> : null}
       {snapshot.status === "ready" ? (
-        <TasksWorkspace organizationId={organizationId} organizationName={organizationName} tasks={snapshot.tasks} scope={scope} onScope={setScope} />
+        <TasksWorkspace organizationId={organizationId} organizationName={organizationName} tasks={departmentProjects?snapshot.tasks.filter(t=>departmentProjects.has(t.projectId)):snapshot.tasks} scope={scope} onScope={setScope} />
       ) : null}
     </div>
   )
