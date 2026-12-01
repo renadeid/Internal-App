@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button"
 import { initials, relativeTime } from "@/lib/dashboard-dates"
 
 type ActivityRow = {
+  departmentLabel?:string
   id: string
   summary: string
   verb?: string | null
@@ -82,7 +83,7 @@ export function useNewRowIds(ids: string[]) {
   return fresh
 }
 
-export function LiveActivityList({ limit = 100 }: { limit?: number }) {
+export function LiveActivityList({ limit = 100, items }: { limit?: number; items?: ActivityRow[] }) {
   const { result, refresh } = useLiveWorkspace()
 
   if (!result)
@@ -108,7 +109,7 @@ export function LiveActivityList({ limit = 100 }: { limit?: number }) {
         </Button>
       </div>
     )
-  const rows = (result.activity as ActivityRow[]).slice(0, limit)
+  const rows = (items ?? result.activity as ActivityRow[]).slice(0, limit)
   if (!rows.length) return <p className="py-4 text-sm text-muted-foreground">No activity to show yet.</p>
   return <ActivityRows rows={rows} />
 }
@@ -147,6 +148,7 @@ function ActivityRows({ rows }: { rows: ActivityRow[] }) {
                 {a.actorName || a.isMine ? <span className="font-medium">{name}: </span> : null}
                 {a.summary}
               </Link>
+              {a.departmentLabel?<p className="mt-1 text-xs font-medium text-primary">{a.departmentLabel}</p>:null}
               <p className="mt-0.5 text-xs text-muted-foreground">
                 <time dateTime={a.created_at} title={fullDate.format(new Date(a.created_at))}>
                   {relativeTime(a.created_at, now)}

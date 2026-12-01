@@ -1,5 +1,6 @@
 "use client"
 import Link from "next/link"
+import { SuperAdminDashboard } from "./super-admin-dashboard"
 import { useEffect, useRef, useState } from "react"
 import {
   AlertTriangle,
@@ -509,7 +510,7 @@ export function DashboardView() {
         </Button>
       </div>
     )
-  return <DashboardContent result={result} />
+  return result.role === "org_admin" ? <SuperAdminDashboard /> : <DashboardContent result={result} />
 }
 
 /** Rendered only in the browser (after the workspace loads), so the clock is read on the client. */
