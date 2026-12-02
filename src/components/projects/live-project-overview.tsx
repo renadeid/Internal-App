@@ -1,0 +1,17 @@
+"use client"
+import {useEffect,useState} from "react"
+import Link from "next/link"
+import {getOrganizationProjectTasks} from "@/lib/auth/get-organization-tasks"
+import {subscribeTaskListRefresh} from "@/lib/auth/task-list-refresh"
+import type {OrganizationTasksResult} from "@/lib/auth/organization-tasks"
+import {dueInfo,localDateKey} from "@/lib/dashboard-dates"
+import {Button} from "@/components/ui/button"
+export function ProjectOverview({organizationId,projectId,assignedOnly}:{organizationId:string;projectId:string;assignedOnly:boolean}){
+ const [result,setResult]=useState<OrganizationTasksResult|null>(null),[generation,setGeneration]=useState(0)
+ useEffect(()=>subscribeTaskListRefresh(()=>setGeneration(v=>v+1)),[])
+ useEffect(()=>{let active=true;getOrganizationProjectTasks(organizationId,projectId).then(r=>{if(active)setResult(r)}).catch(()=>{if(active)setResult({status:"error"})});return()=>{active=false}},[organizationId,projectId,generation])
+ if(!result)return <p role="status" className="text-sm text-muted-foreground">Loading project summary…</p>
+ if(result.status!=="ready")return <div><p role="alert">Project summary could not be loaded.</p><Button variant="outline" onClick={()=>setGeneration(v=>v+1)}>Retry summary</Button></div>
+ const tasks=result.tasks.filter(t=>!t.archivedAt),done=tasks.filter(t=>t.status==="done").length,today=localDateKey(new Date()),late=tasks.filter(t=>t.status!=="done"&&dueInfo(t.dueOn,today).group==="overdue"),review=tasks.filter(t=>t.status==="in_review"),attention=[...late,...review.filter(t=>!late.some(l=>l.id===t.id))].slice(0,5)
+ return <section className="grid gap-5 rounded-2xl border bg-card p-5 sm:p-6"><div className="flex flex-wrap items-start justify-between gap-4"><div><h2 className="text-lg font-semibold">{assignedOnly?"Your work in this project":"Project overview"}</h2><p className="mt-1 text-sm text-muted-foreground">{assignedOnly?"Summary of tasks shared with your account.":"Track progress and decide what needs attention next."}</p></div><Link href={`?view=board`} className="rounded-lg bg-primary px-4 py-2 text-sm font-medium text-primary-foreground">Open board</Link></div><div className="grid grid-cols-2 gap-4 sm:grid-cols-4">{[["Visible tasks",tasks.length],["In progress",tasks.filter(t=>t.status==="in_progress").length],["In review",review.length],["Overdue",late.length]].map(([label,count])=><div key={label} className="border-l-2 border-primary/25 pl-4"><p className="text-xs text-muted-foreground">{label}</p><p className="mt-2 text-2xl font-semibold">{count}</p></div>)}</div><div><div className="mb-2 flex justify-between text-sm"><span>{done} of {tasks.length} approved</span><span>{tasks.length?Math.round(done/tasks.length*100):0}%</span></div><progress className="h-2 w-full accent-primary" value={done} max={Math.max(tasks.length,1)} aria-label="Approved task progress"/></div><div className="border-t pt-4"><h3 className="text-sm font-semibold">Needs attention</h3>{attention.length?<ul className="mt-2 divide-y">{attention.map(t=><li key={t.id} className="flex justify-between gap-3 py-3 text-sm"><Link className="font-medium hover:text-primary" href={`/tasks/${t.id}`}>{t.title}</Link><span className="text-xs text-muted-foreground">{t.status==="in_review"?"Awaiting review":"Overdue"}</span></li>)}</ul>:<p className="mt-2 text-sm text-muted-foreground">No overdue work or pending reviews in your view.</p>}</div></section>
+}

@@ -16,3 +16,12 @@ it("renders only public task fields, without identities or internal routes", () 
 it("shows unavailable links without private data",()=>{
  expect(viewerHtml(null)).toContain("expired, was revoked")
 })
+it("renders project file downloads using validated local routes only",()=>{
+ const token="a".repeat(64),id="00000000-0000-4000-8000-000000000001"
+ const value={kind:"project",content:{title:"Project",files:[{id,versionId:id,title:'<img src=x>',description:"Shared file",url:"https://evil.test"}]}}
+ const html=viewerHtml(value,token)
+ expect(html).toContain(`/share/${token}/file?asset=${id}`)
+ expect(html).toContain("&lt;img src=x&gt;")
+ expect(html).not.toContain("evil.test")
+ expect(viewerHtml(value)).not.toContain("Download file")
+})

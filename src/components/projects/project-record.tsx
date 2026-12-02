@@ -2,7 +2,8 @@
 
 import { useMemo, useState, useSyncExternalStore } from "react"
 import Link from "next/link"
-import { useRouter } from "next/navigation"
+import { useRouter,useSearchParams } from "next/navigation"
+import {ProjectOverview} from "./live-project-overview"
 import { ProjectSharedAssets } from "@/components/assets/shared-assets-library"
 import { PublicShare } from "@/components/shared/public-share"
 
@@ -85,6 +86,9 @@ function ProjectBody({
   projectId: string
 }) {
   const [editOpen, setEditOpen] = useState(false)
+  const params=useSearchParams()
+  const requestedView=params.get("view")
+  const view=["board","list","files"].includes(requestedView??"")?requestedView!:"overview"
   const [archiveOpen, setArchiveOpen] = useState(false)
   const [deleteOpen, setDeleteOpen] = useState(false)
   const { snapshot, reload } = useProjectRecord(organizationId, projectId)
@@ -166,9 +170,6 @@ function ProjectBody({
         <p className="mt-2 max-w-2xl text-sm leading-6 text-muted-foreground sm:text-base">
           {project.description || "No description yet."}
         </p>
-        <p className="mt-3 max-w-2xl text-sm text-muted-foreground">
-          Project files shared with your account are listed below.
-        </p>
         {editable?.canDelete ? <DeleteProjectDialog key={`${project.id}:${deleteOpen}`} open={deleteOpen} onOpenChange={setDeleteOpen} organizationId={organizationId} project={project} /> : null}
         {editable?.canArchive ? (
           <ArchiveProjectDialog
@@ -199,20 +200,20 @@ function ProjectBody({
             }}
           />
         ) : null}
-        <dl className="mt-6 grid gap-4 border-t border-border pt-5 text-sm sm:grid-cols-2">
+        {view==="overview"?<dl className="mt-6 grid gap-4 border-t border-border pt-5 text-sm sm:grid-cols-2 lg:grid-cols-3">
           <Fact label="Organization" value={organizationName} />
           <Fact label="Lead department" value={project.leadDepartment ?? "Not available"} />
           <Fact label="Owner" value={project.ownerName ?? "Not available"} />
           <Fact label="Starts" value={project.startsOn ?? "Not set"} />
           <Fact label="Due" value={project.dueOn ?? "Not set"} />
           <Fact label="Updated" value={project.updatedOn} />
-        </dl>
+        </dl>:null}
       </section>
-      <ProjectAdminAccess organizationId={organizationId} projectId={project.id} />
-      <PublicShare key={`${organizationId}:${project.id}`} resourceId={project.id} kind="project" />
-      <ProjectTasksRecord organizationId={organizationId} projectId={project.id} />
-      {project.historyAccess !== "assigned_only" ? <ProjectSharedAssets organizationId={organizationId} projectId={project.id} /> : null}
-      {project.historyAccess === "assigned_only" ? <p className="text-sm text-muted-foreground">Your access is limited to tasks assigned to you. Other project work and history are private.</p> : <ProjectCampaignsRecord organizationId={organizationId} projectId={project.id} />}
+      <nav aria-label="Project views" className="flex gap-2 overflow-x-auto border-b border-border pb-2">{[["overview","Overview"],["board","Board"],["list","List"],...(project.historyAccess!=="assigned_only"?[["files","Files"]]:[])].map(([key,label])=>{const next=new URLSearchParams(params.toString());next.set("view",key);return <Link key={key} href={`?${next}`} aria-current={view===key?"page":undefined} className={`rounded-lg px-5 py-2.5 text-sm font-medium whitespace-nowrap ${view===key?"bg-primary text-primary-foreground":"text-muted-foreground hover:bg-muted hover:text-foreground"}`}>{label}</Link>})}</nav>
+      {view==="overview"?<><ProjectOverview key={`${organizationId}:${project.id}`} organizationId={organizationId} projectId={project.id} assignedOnly={project.historyAccess==="assigned_only"}/>{project.historyAccess!=="assigned_only"?<ProjectCampaignsRecord organizationId={organizationId} projectId={project.id}/>:null}<ProjectAdminAccess organizationId={organizationId} projectId={project.id}/><PublicShare key={`${organizationId}:${project.id}`} resourceId={project.id} kind="project"/></>:null}
+      {view==="board"||view==="list"?<ProjectTasksRecord key={`${project.id}:${view}`} organizationId={organizationId} projectId={project.id} view={view==="board"?"kanban":"list"}/>:null}
+      {view==="files"?(project.historyAccess!=="assigned_only"?<ProjectSharedAssets organizationId={organizationId} projectId={project.id}/>:<p className="text-sm text-muted-foreground">Project files require full project access.</p>):null}
+      {project.historyAccess==="assigned_only"?<p className="text-sm text-muted-foreground">Your access is limited to tasks assigned to you. Other project work and history are private.</p>:null}
     </div>
   )
 }

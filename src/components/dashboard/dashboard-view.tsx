@@ -1,6 +1,8 @@
 "use client"
 import Link from "next/link"
 import { SuperAdminDashboard } from "./super-admin-dashboard"
+import {HomeBoard} from "./home-board"
+import {useSearchParams} from "next/navigation"
 import { useEffect, useRef, useState } from "react"
 import {
   AlertTriangle,
@@ -497,7 +499,12 @@ function DashboardSkeleton() {
 
 type ReadyWorkspace = Extract<NonNullable<ReturnType<typeof useLiveWorkspace>["result"]>, { status: "ready" }>
 
-export function DashboardView() {
+export function DashboardView(){
+ const params=useSearchParams(),board=params.get("view")==="board"
+ return <div className="grid min-w-0 gap-6"><nav aria-label="Home views" className="flex gap-2 border-b border-border pb-2">{[["overview","Overview"],["board","Board"]].map(([key,label])=>{const next=new URLSearchParams(params.toString());next.set("view",key);return <Link key={key} href={`/?${next}`} aria-current={board===(key==="board")?"page":undefined} className={cn("rounded-lg px-5 py-2.5 text-sm font-medium",board===(key==="board")?"bg-primary text-primary-foreground":"text-muted-foreground hover:bg-muted hover:text-foreground")}>{label}</Link>})}</nav>{board?<HomeBoard/>:<DashboardOverview/>}</div>
+}
+
+function DashboardOverview() {
   const { result, refresh } = useLiveWorkspace()
   if (!result) return <DashboardSkeleton />
   if (result.status !== "ready")

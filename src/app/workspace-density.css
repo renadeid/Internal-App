@@ -1,0 +1,59 @@
+/* Workspace rhythm: compact sections, readable body text and consistent headings.
+   Scoped to the authenticated content; login and external viewers retain their own scale. */
+.roaya-content {
+  font-size: .875rem;
+  line-height: 1.5;
+}
+.roaya-content h1,
+.roaya-content .roaya-page-title {
+  font-size: clamp(1.625rem, 2.1vw, 2rem);
+  line-height: 1.2;
+  letter-spacing: -.025em;
+}
+
+@layer utilities {
+  .roaya-content .gap-5 { gap: 1rem; }
+  .roaya-content .gap-6 { gap: 1.25rem; }
+  .roaya-content .gap-8 { gap: 1.5rem; }
+  .roaya-content .gap-10 { gap: 1.75rem; }
+  .roaya-content .gap-12 { gap: 2rem; }
+  .roaya-content .p-6 { padding: 1.25rem; }
+  .roaya-content .p-8 { padding: 1.5rem; }
+  .roaya-content .p-10 { padding: 1.75rem; }
+  .roaya-content .p-12 { padding: 2rem; }
+  .roaya-content .py-6 { padding-block: 1.25rem; }
+  .roaya-content .py-8 { padding-block: 1.5rem; }
+  .roaya-content .py-10 { padding-block: 1.75rem; }
+  .roaya-content .py-12 { padding-block: 2rem; }
+  .roaya-content .px-6 { padding-inline: 1.25rem; }
+  .roaya-content .px-8 { padding-inline: 1.5rem; }
+  .roaya-content .mt-6 { margin-top: 1.25rem; }
+  .roaya-content .mt-8 { margin-top: 1.5rem; }
+  .roaya-content .mt-10 { margin-top: 1.75rem; }
+  .roaya-content .mb-6 { margin-bottom: 1.25rem; }
+  .roaya-content .mb-8 { margin-bottom: 1.5rem; }
+  .roaya-content .text-xs { font-size: .8125rem; line-height: 1.45; }
+  .roaya-content .text-sm { font-size: .875rem; line-height: 1.5; }
+  .roaya-content .text-base { font-size: .9375rem; line-height: 1.6; }
+  .roaya-content .text-lg { font-size: 1.0625rem; line-height: 1.4; }
+  .roaya-content .text-xl { font-size: 1.1875rem; line-height: 1.35; }
+  .roaya-content .text-2xl { font-size: 1.5rem; line-height: 1.3; }
+  .roaya-content .text-3xl { font-size: 1.75rem; line-height: 1.25; }
+  .roaya-content .text-4xl { font-size: 2rem; line-height: 1.2; }
+  .roaya-content .text-5xl { font-size: 2.25rem; line-height: 1.15; }
+  @media (min-width: 640px) {
+    .roaya-content [class~="sm:p-6"] { padding: 1.25rem; }
+    .roaya-content [class~="sm:p-8"] { padding: 1.5rem; }
+    .roaya-content [class~="sm:gap-6"] { gap: 1.25rem; }
+    .roaya-content [class~="sm:gap-8"] { gap: 1.5rem; }
+    .roaya-content [class~="sm:text-base"] { font-size: .9375rem; }
+    .roaya-content [class~="sm:text-3xl"] { font-size: 1.75rem; }
+    .roaya-content [class~="sm:text-4xl"] { font-size: 2rem; }
+    .roaya-content [class~="sm:text-5xl"] { font-size: 2.25rem; }
+  }
+  @media (min-width: 1024px) {
+    .roaya-content [class~="lg:gap-8"] { gap: 1.5rem; }
+    .roaya-content [class~="lg:gap-10"] { gap: 1.75rem; }
+    .roaya-content [class~="lg:p-8"] { padding: 1.5rem; }
+  }
+}

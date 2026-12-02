@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from "react"
 import Link from "next/link"
+import {TaskDateHistory} from "./task-due-dates"
+import {TaskReminderForTask} from "@/components/dashboard/task-reminder"
 import { ArrowLeft, CalendarDays, UserRound, Flag, FolderOpen, Check } from "lucide-react"
 import { useOrganization } from "@/components/auth/organization-provider"
 import { Button } from "@/components/ui/button"
@@ -47,10 +49,12 @@ export function TaskDetail({ taskId }: { taskId: string }) {
      <Detail icon={<Flag className="size-4"/>} label="Priority" value={taskPriorityLabel(task.priority)}/>
      <div className="min-w-0"><p className="flex items-center gap-2 text-xs text-muted-foreground"><FolderOpen className="size-4"/>Project</p>{task.projectName ? <Link className="mt-2 block text-sm font-medium text-primary hover:underline" href={"/projects/"+task.projectId}>{task.projectName}</Link> : <p className="mt-2 text-sm">Project unavailable</p>}</div>
     </div>
+    <TaskReminderForTask task={task} showDueDateAction={false}/>
    </header>
    <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_280px]">
     <div className="grid min-w-0 gap-6">
      <section className={surfaceClass+" p-6"}><h2 className="text-lg font-semibold">The brief</h2><p className="mt-3 whitespace-pre-wrap break-words text-sm leading-7 text-muted-foreground">{task.description || "No brief added yet. Ask the task owner to clarify the expected result before submitting."}</p></section>
+     <TaskDateHistory key={"dates:"+key} organizationId={organizationId} taskId={task.id}/>
      <TaskChecklist key={key} organizationId={organizationId} taskId={task.id}/>
      <section className={surfaceClass+" min-w-0 p-5 sm:p-6"}><h2 className="text-lg font-semibold">Delivery & review</h2><p className="mb-6 mt-1 text-sm leading-6 text-muted-foreground">Keep submitted files, revision notes and review decisions together.</p><TaskWorkContent key={key} organizationId={organizationId} task={task}/></section>
     </div>

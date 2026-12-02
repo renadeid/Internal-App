@@ -1,5 +1,7 @@
 "use client"
 import Link from "next/link"
+import {ProjectKanban} from "@/components/tasks/project-kanban"
+import type {TaskSeed} from "@/lib/kanban-groups"
 import {TaskWork} from "@/components/tasks/task-work-dialog"
 import { AssignedTaskStatus } from "@/components/tasks/assigned-task-status"
 
@@ -58,11 +60,17 @@ type AccessSnapshot = { status: "loading" } | TaskCreationAccess
 export function ProjectTasksRecord({
   organizationId,
   projectId,
+  view,
 }: {
   organizationId: string
   projectId: string
+  view?:"list"|"kanban"
 }) {
   const [createOpen, setCreateOpen] = useState(false)
+  const [createSeed,setCreateSeed]=useState<TaskSeed>({})
+  const [createGeneration,setCreateGeneration]=useState(0)
+  const [localView,setTaskView]=useState<"list"|"kanban">("kanban")
+  const taskView=view??localView
   const [editing, setEditing] = useState<OrganizationTask | null>(null)
   const [showArchived, setShowArchived] = useState(false)
   const [archiving, setArchiving] = useState<OrganizationTask | null>(null)
@@ -90,13 +98,13 @@ export function ProjectTasksRecord({
             Active tasks saved for this project.
           </p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          {archivedCount > 0 ? (
+        <div className="flex flex-wrap gap-2">{!view?<div role="group" aria-label="Project task view" className="flex gap-1"><Button variant={taskView==="kanban"?"default":"outline"} aria-pressed={taskView==="kanban"} onClick={()=>{setShowArchived(false);setTaskView("kanban")}}>Kanban</Button><Button variant={taskView==="list"?"default":"outline"} aria-pressed={taskView==="list"} onClick={()=>setTaskView("list")}>List</Button></div>:null}
+          {archivedCount > 0 && view!=="kanban" ? (
             <Button
               type="button"
               variant={showArchived ? "default" : "outline"}
               aria-pressed={showArchived}
-              onClick={() => setShowArchived((current) => !current)}
+              onClick={() => {setTaskView("list");setShowArchived((current) => !current)}}
             >
               {showArchived ? "Showing archived" : "Show archived"}
             </Button>
@@ -106,7 +114,7 @@ export function ProjectTasksRecord({
               type="button"
               onClick={() => {
                 setEditing(null)
-                setCreateOpen(true)
+                setCreateSeed({});setCreateGeneration(v=>v+1);setCreateOpen(true)
               }}
             >
               Create task
@@ -116,6 +124,8 @@ export function ProjectTasksRecord({
       </div>
       {creatable ? (
         <TaskDraftDialog
+          key={createGeneration}
+          initial={createSeed}
           open={createOpen}
           task={null}
           organizationId={organizationId}
@@ -179,14 +189,15 @@ export function ProjectTasksRecord({
             This project is not available.
           </p>
         ) : null}
-        {snapshot.status === "ready" && visible.length === 0 ? (
+        {snapshot.status === "ready" && taskView === "kanban" && !showArchived ? <ProjectKanban organizationId={organizationId} projectId={projectId} tasks={visible} onCreate={creatable?seed=>{setCreateSeed(seed);setCreateGeneration(v=>v+1);setCreateOpen(true)}:undefined}/> : null}
+        {snapshot.status === "ready" && (taskView === "list" || showArchived) && visible.length === 0 ? (
           <p className="text-sm text-muted-foreground" aria-live="polite">
             {archivedCount > 0 && !showArchived
               ? "No active tasks are visible for this project. Show archived tasks to see them."
               : "No active tasks are visible for this project."}
           </p>
         ) : null}
-        {snapshot.status === "ready" && visible.length > 0 ? (
+        {snapshot.status === "ready" && (taskView === "list" || showArchived) && visible.length > 0 ? (
           <ul className="border-t border-border">
             {visible.map((task) => (
               <TaskRecord
@@ -381,6 +392,7 @@ function archiveMessage(
 }
 
 function TaskDraftDialog({
+  initial={},
   open,
   task,
   organizationId,
@@ -389,6 +401,7 @@ function TaskDraftDialog({
   onOpenChange,
   onSaved,
 }: {
+  initial?:TaskSeed
   open: boolean
   task: OrganizationTask | null
   organizationId: string
@@ -401,10 +414,10 @@ function TaskDraftDialog({
   const fieldPrefix = editing ? `edit-task-${task.id}` : "create-task"
   const [title, setTitle] = useState(task?.title ?? "")
   const [description, setDescription] = useState(task?.description ?? "")
-  const [priority, setPriority] = useState<TaskPriorityValue>(task?.priority ?? "medium")
-  const [status, setStatus] = useState<TaskStatusValue>(task?.status ?? "todo")
+  const [priority, setPriority] = useState<TaskPriorityValue>(task?.priority ?? initial.priority ?? "medium")
+  const [status, setStatus] = useState<TaskStatusValue>(task?.status ?? initial.status ?? "todo")
   const [dueOn, setDueOn] = useState(task?.dueOn ?? "")
-  const [assigneeId, setAssigneeId] = useState(task?.assigneeId ?? "unassigned")
+  const [assigneeId, setAssigneeId] = useState(task?.assigneeId ?? (initial.assigneeId&&assignees.some(a=>a.id===initial.assigneeId)?initial.assigneeId:"unassigned"))
   const [message, setMessage] = useState<string | null>(null)
   const [pending, setPending] = useState(false)
   const assigneeItems = [
@@ -415,10 +428,10 @@ function TaskDraftDialog({
   function reset() {
     setTitle(task?.title ?? "")
     setDescription(task?.description ?? "")
-    setPriority(task?.priority ?? "medium")
-    setStatus(task?.status ?? "todo")
+    setPriority(task?.priority ?? initial.priority ?? "medium")
+    setStatus(task?.status ?? initial.status ?? "todo")
     setDueOn(task?.dueOn ?? "")
-    setAssigneeId(task?.assigneeId ?? "unassigned")
+    setAssigneeId(task?.assigneeId ?? (initial.assigneeId&&assignees.some(a=>a.id===initial.assigneeId)?initial.assigneeId:"unassigned"))
     setMessage(null)
     setPending(false)
   }

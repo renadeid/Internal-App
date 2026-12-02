@@ -1,0 +1,14 @@
+"use client"
+import Link from "next/link"
+import {ArrowUpRight} from "lucide-react"
+import type {OrganizationTask} from "@/lib/auth/organization-tasks"
+import {dashboardWorkload,workloadTaskHref} from "@/lib/dashboard-workload"
+import {initials} from "@/lib/dashboard-dates"
+
+export function TeamWorkload({tasks,today,departmentId}:{tasks:OrganizationTask[];today:string;departmentId:string|null}){
+ const people=dashboardWorkload(tasks,today),maximum=Math.max(1,...people.map(person=>person.open))
+ const allHref=departmentId?"/tasks?scope=everyone&department="+encodeURIComponent(departmentId):"/tasks?scope=everyone"
+ return <section className="min-w-0 rounded-2xl border border-border bg-card shadow-sm" aria-label="Team workload"><div className="flex flex-wrap items-center justify-between gap-3 border-b border-border px-5 py-4"><div><h2 className="font-semibold">Team workload</h2><p className="mt-1 text-xs text-muted-foreground">Open work in this department view. Due soon means today and the next 6 days.</p></div><Link href={allHref} className="text-xs font-medium text-primary hover:underline">All tasks <ArrowUpRight className="inline size-3.5"/></Link></div>
+ {people.length?<ul className="max-h-[30rem] divide-y divide-border overflow-y-auto">{people.map(person=><li key={person.id}><Link href={workloadTaskHref(person.id,departmentId)} aria-label={`View ${person.name}'s ${person.open} open tasks`} className="group block px-5 py-4 transition-colors hover:bg-primary/5 focus-visible:outline-2 focus-visible:outline-primary"><div className="flex items-center gap-3"><span className="flex size-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary" aria-hidden>{initials(person.name)}</span><span className="min-w-0 flex-1 truncate text-sm font-semibold group-hover:text-primary">{person.name}</span><span className="text-xs text-muted-foreground">{person.open} open</span><ArrowUpRight className="size-3.5 text-primary" aria-hidden/></div><div className="mt-3 flex flex-wrap gap-x-4 gap-y-1 text-xs"><span className={person.overdue?"font-medium text-destructive":"text-muted-foreground"}>{person.overdue} overdue</span><span className={person.urgent?"font-medium text-purple-600":"text-muted-foreground"}>{person.urgent} urgent</span><span className="text-muted-foreground">{person.dueSoon} due soon</span></div><div className="mt-3 h-1.5 overflow-hidden rounded-full bg-muted" aria-hidden><div className="h-full rounded-full bg-[linear-gradient(90deg,var(--color-navy-500),var(--color-teal-500))]" style={{width:person.open/maximum*100+"%"}}/></div></Link></li>)}</ul>:<p className="px-5 py-8 text-center text-sm text-muted-foreground">No open assignments in this view.</p>}
+ <p className="border-t border-border px-5 py-3 text-[11px] leading-5 text-muted-foreground">Bars compare task counts, not effort or available capacity. Overdue, urgent and due-soon counts can overlap.</p></section>
+}

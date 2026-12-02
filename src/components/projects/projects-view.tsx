@@ -1,5 +1,6 @@
 "use client"
 import {useDepartmentProjectIds} from "@/components/workspace/department-route-filter"
+import {useRouter,useSearchParams} from "next/navigation"
 
 
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react"
@@ -67,11 +68,19 @@ export function ProjectsView() {
           </Button>
         ) : null}
       </div>
+      {activeOrganization?<ProjectDepartmentFilter/>:null}
       {activeOrganization ? (
         <ProjectList key={activeOrganization.id} organizationId={activeOrganization.id} organizationName={activeOrganization.name} />
       ) : null}
     </div>
   )
+}
+
+function ProjectDepartmentFilter(){
+ const params=useSearchParams(),router=useRouter(),{result}=useLiveWorkspace()
+ const selected=params.get("department")??"all"
+ const ready=result?.status==="ready"
+ return <div className="flex flex-wrap items-center gap-3"><label htmlFor="project-department" className="text-sm font-medium">Department</label><select id="project-department" aria-label="Filter projects by department" className="h-11 min-w-56 rounded-xl border border-border bg-card px-3 text-sm focus-visible:outline-2 focus-visible:outline-ring" value={selected} disabled={!ready} onChange={event=>{const next=new URLSearchParams(params.toString());if(event.target.value==="all")next.delete("department");else next.set("department",event.target.value);router.replace(`/projects${next.size?`?${next}`:""}`)}}><option value="all">All departments</option>{ready?result.departments.map(d=><option key={d.id} value={d.id}>{d.name}</option>):null}{ready&&selected!=="all"&&!result.departments.some(d=>d.id===selected)?<option value={selected}>Unavailable department</option>:null}</select><p className="text-xs text-muted-foreground">Includes projects led by or linked to the selected department, within your access.</p></div>
 }
 
 function ProjectList({ organizationId, organizationName }: { organizationId: string; organizationName: string }) {

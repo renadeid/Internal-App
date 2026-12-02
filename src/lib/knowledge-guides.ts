@@ -37,7 +37,7 @@ export const knowledgeGuides = [
  ], href: "/assets", linkLabel: "Open Assets Library" },
  { id: "public-links", category: "Assets & sharing", title: "Share outside the company", summary: "Create a view-only link that does not require sign-in.", steps: [
  "As Super admin, open a project or asset detail page and choose Share with external viewers. Review what will be shared, then create a public view-only link.",
- "Project links show a snapshot of the overview and active task titles, descriptions, statuses and due dates. Member identities, comments, campaigns and assets are excluded. Asset links show the name, description, type and source URL.",
+ "Project links show a snapshot of the overview and active task titles, descriptions, statuses and due dates. Member identities, comments and campaigns are excluded. Super admins can optionally include current uploaded files linked directly to the project; later files require a new link. Asset links show the name, description, type and source URL.",
  "Anyone with the link can view it without signing in. It expires after 7 days. Later edits require a new link because shared pages are snapshots.",
  "Use Revoke link on the original page to stop future access. This cannot retract copies or file URLs already obtained. Source files keep their own access rules.",
  "Localhost links only work on the same computer. To share with another device or person, use the publicly deployed address of Roaya Connect.",

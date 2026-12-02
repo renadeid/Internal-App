@@ -74,9 +74,9 @@ export function AppShell({
           onToggleSidebar={() => setCollapsed(value => !value)}
           onCreate={() => setCreateOpen(true)}
         />
-        <main id="main-content" className="flex-1 px-4 py-6 sm:px-6 lg:px-8 lg:py-8">
+        <main id="main-content" className="roaya-content flex-1 px-4 py-5 sm:px-5 lg:px-6 lg:py-6">
           <ProjectCreateLauncherProvider value={{ canCreate, open: () => setCreateOpen(true) }}>
-            <div className="mx-auto w-full max-w-7xl"><ProjectInvitationsBanner />{children}</div>
+            <div className="mx-auto w-full max-w-[1440px]"><ProjectInvitationsBanner />{children}</div>
           </ProjectCreateLauncherProvider>
         </main>
       </div>

@@ -93,6 +93,25 @@ export async function getTaskCreationAccess(
     : { status: "ready", canCreate: true, canEdit: true, canArchive: allowed !== "team_lead", assignees }
 }
 
+/** Assign only; never overwrite task details from a stale dashboard snapshot. */
+export async function assignUnassignedTask(input: {organizationId:string;projectId:string;taskId:string;assigneeId:string}):Promise<UpdateTaskResult>{
+ if(!isUuid(input.projectId)||!isUuid(input.taskId)||!isUuid(input.assigneeId))return {status:"invalid",message:"Choose a project member."}
+ const context=await openSelectedOrganization(input.organizationId)
+ if(context.status!=="ready")return context
+ const {data:userData,error:authError}=await context.client.auth.getUser()
+ if(authError||!userData.user)return {status:"rejected"}
+ const role=await context.client.from("organization_memberships").select("role").eq("organization_id",input.organizationId).eq("profile_id",userData.user.id).maybeSingle()
+ if(role.error)return {status:"error"}
+ if(role.data?.role!=="org_admin")return {status:"denied"}
+ const access=await getTaskCreationAccess(input.organizationId,input.projectId)
+ if(access.status!=="ready")return access
+ if(!("assignees" in access)||!access.assignees.some(member=>member.id===input.assigneeId))return {status:"invalid",message:"This employee needs project access before assignment. Refresh and choose an existing project member."}
+ const updated=await context.client.from("tasks").update({assignee_id:input.assigneeId},{count:"exact"}).eq("organization_id",input.organizationId).eq("project_id",input.projectId).eq("id",input.taskId).is("assignee_id",null).is("archived_at",null).neq("status","done")
+ if(updated.error)return mapUpdateError(updated.error.code)
+ if(updated.count!==1)return {status:"invalid",message:"This task has changed or is already assigned. Refresh the dashboard."}
+ return {status:"updated"}
+}
+
 export async function createOrganizationTask(
   input: CreateTaskInput
 ): Promise<CreateTaskResult> {

@@ -395,6 +395,10 @@ export type Database = {
       department_request_result_file: { Args: { target_request: string }; Returns: unknown }
       has_project_creation_permission: { Args: { target_organization: string }; Returns: boolean }
       set_project_creation_permission: { Args: { target_organization: string; target_profile: string; allow_creation: boolean }; Returns: undefined }
+      task_due_date_panel:{Args:{target_organization:string;target_task:string};Returns:unknown}
+      change_task_due_date:{Args:{target_organization:string;target_task:string;expected_due_on:string|null;expected_assignee:string|null;new_due_on:string;change_reason:string;request_id:string};Returns:unknown}
+      task_reminder_panel:{Args:{target_organization:string;target_task:string};Returns:unknown}
+      send_task_reminder:{Args:{target_organization:string;target_task:string;expected_assignee:string;request_id:string;reminder_message:string};Returns:unknown}
       task_work_panel:{Args:{target_task:string};Returns:unknown}
       task_submission_file:{Args:{target_submission:string};Returns:unknown}
       review_task_submission:{Args:{target_submission:string;decision:string;feedback:string};Returns:undefined}

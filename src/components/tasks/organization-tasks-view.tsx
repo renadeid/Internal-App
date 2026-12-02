@@ -1,6 +1,8 @@
 "use client"
 
 import Link from "next/link"
+import {TaskReminderForTask} from "@/components/dashboard/task-reminder"
+import {useRouter,useSearchParams} from "next/navigation"
 import {useDepartmentProjectIds} from "@/components/workspace/department-route-filter"
 import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
 import { CalendarDays, ChevronDown, Columns3, List, Lock, Search, X } from "lucide-react"
@@ -83,8 +85,9 @@ function readView(): View {
 }
 
 function OrganizationTaskList({ organizationId, organizationName }: { organizationId: string; organizationName: string }) {
-  const [scope, setScope] = useState<TaskScope>("mine")
-  const snapshot = useOrganizationTasks(organizationId, scope)
+  const params=useSearchParams(),router=useRouter(),assigneeId=params.get("assignee")
+  const [scope, setScope] = useState<TaskScope>(assigneeId||params.get("scope")==="everyone"?"everyone":"mine")
+  const snapshot = useOrganizationTasks(organizationId, assigneeId?"everyone":scope)
   const departmentProjects=useDepartmentProjectIds()
 
   return (
@@ -94,7 +97,10 @@ function OrganizationTaskList({ organizationId, organizationName }: { organizati
       {snapshot.status === "rejected" ? <Notice>This organization is not available for your account.</Notice> : null}
       {snapshot.status === "unavailable" ? <Notice>These tasks are not available.</Notice> : null}
       {snapshot.status === "ready" ? (
-        <TasksWorkspace organizationId={organizationId} organizationName={organizationName} tasks={departmentProjects?snapshot.tasks.filter(t=>departmentProjects.has(t.projectId)):snapshot.tasks} scope={scope} onScope={setScope} />
+        <>
+        {assigneeId?<div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-primary/20 bg-primary/5 px-4 py-3 text-sm"><span>Assigned to: <strong>{snapshot.tasks.find(task=>task.assigneeId===assigneeId)?.assigneeName??"Employee"}</strong> · Open tasks</span><button type="button" className="text-primary underline underline-offset-4" onClick={()=>{const next=new URLSearchParams(params.toString());next.delete("assignee");next.delete("status");router.replace("/tasks?"+next.toString());setScope("everyone")}}>Show everyone</button></div>:null}
+        <TasksWorkspace key={assigneeId??"all"} organizationId={organizationId} organizationName={organizationName} tasks={snapshot.tasks.filter(task=>(!departmentProjects||departmentProjects.has(task.projectId))&&(!assigneeId||(task.assigneeId===assigneeId&&task.status!=="done")))} scope={assigneeId?"everyone":scope} onScope={nextScope=>{setScope(nextScope);if(assigneeId){const next=new URLSearchParams(params.toString());next.delete("assignee");next.delete("status");router.replace("/tasks?"+next.toString())}}} />
+        </>
       ) : null}
     </div>
   )
@@ -425,6 +431,7 @@ function TaskRow({ task, index, pendingId, rowError, onStatus, showAssignee }: {
           {error}
         </p>
       ) : null}
+      <TaskReminderForTask task={task}/>
     </li>
   )
 }
@@ -436,7 +443,7 @@ const boardColumns: { status: TaskStatusValue; hint?: string }[] = [
   { status: "done", hint: "Moves here when work is approved" },
 ]
 
-function TaskBoard({ tasks, sort, ...row }: { tasks: OrganizationTask[]; sort: TaskSort } & RowProps) {
+export function TaskBoard({ tasks, sort, labels, ...row }: { tasks: OrganizationTask[]; sort: TaskSort; labels?:Record<TaskStatusValue,string> } & RowProps) {
   const [dragging, setDragging] = useState<DatedTask | null>(null)
   const [over, setOver] = useState<TaskStatusValue | null>(null)
   const dated = withDue(tasks, row.today)
@@ -449,7 +456,7 @@ function TaskBoard({ tasks, sort, ...row }: { tasks: OrganizationTask[]; sort: T
           return (
             <section
               key={column.status}
-              aria-label={taskStatusLabel(column.status)}
+              aria-label={labels?.[column.status]??taskStatusLabel(column.status)}
               onDragOver={(event) => {
                 if (!accepts) return
                 event.preventDefault()
@@ -472,7 +479,7 @@ function TaskBoard({ tasks, sort, ...row }: { tasks: OrganizationTask[]; sort: T
               <h2 className="flex items-center justify-between px-1.5 pt-1 text-xs font-semibold tracking-wide text-muted-foreground uppercase">
                 <span className="flex items-center gap-2">
                   <span className={cn("size-2 rounded-full", statusDot[column.status])} aria-hidden />
-                  {taskStatusLabel(column.status)}
+                  {labels?.[column.status]??taskStatusLabel(column.status)}
                 </span>
                 <span className="rounded-full bg-background px-2 py-0.5 text-[11px] tabular-nums text-foreground">{items.length}</span>
               </h2>
@@ -505,7 +512,7 @@ function TaskBoard({ tasks, sort, ...row }: { tasks: OrganizationTask[]; sort: T
   )
 }
 
-function BoardCard({
+export function BoardCard({
   task,
   index,
   dragging,
@@ -515,13 +522,14 @@ function BoardCard({
   rowError,
   onStatus,
   showAssignee,
-}: { task: DatedTask; index: number; dragging: boolean; onDragStart: () => void; onDragEnd: () => void } & RowProps) {
+  dragEnabled=true,
+}: { task: DatedTask; index: number; dragging: boolean; onDragStart: () => void; onDragEnd: () => void; dragEnabled?:boolean } & RowProps) {
   const movable = canChangeStatus(task)
   const next = quickNextStatus(task.status)
   const error = rowError?.taskId === task.id ? rowError.message : null
   return (
     <article
-      draggable={movable}
+      draggable={movable&&dragEnabled&&!pendingId}
       onDragStart={(event) => {
         event.dataTransfer.effectAllowed = "move"
         event.dataTransfer.setData("text/plain", task.id)
@@ -530,7 +538,7 @@ function BoardCard({
       onDragEnd={onDragEnd}
       className={cn(
         "roaya-rise roaya-lift group relative grid gap-2 rounded-xl border border-border bg-background p-3 shadow-sm",
-        movable && "cursor-grab active:cursor-grabbing",
+        movable && dragEnabled && "cursor-grab active:cursor-grabbing",
         dragging && "rotate-2 opacity-60 shadow-xl",
         pendingId === task.id && "animate-pulse"
       )}
@@ -543,6 +551,9 @@ function BoardCard({
         </Link>
       </div>
       <p className="truncate text-xs text-muted-foreground">{task.projectName ?? "Project unavailable"}</p>
+      {task.description?<p className="line-clamp-2 text-xs leading-5 text-muted-foreground">{task.description}</p>:null}
+      <div className="flex flex-wrap gap-2 text-xs"><span className={cn("rounded-md px-2 py-1",statusChip[task.status])}>{taskStatusLabel(task.status)}</span><span className="rounded-md border px-2 py-1">{taskPriorityLabel(task.priority)} priority</span></div>
+      <p className="text-xs text-muted-foreground">{task.assigneeName??"Unassigned"}{!task.dueOn?" · No due date":""}</p>
       <div className="flex items-center justify-between gap-2">
         <DueChip task={task} />
         <span className="ms-auto flex items-center gap-1.5">
@@ -552,7 +563,7 @@ function BoardCard({
               type="button"
               disabled={pendingId === task.id}
               onClick={() => onStatus(task, next)}
-              className="rounded-md border border-border px-2 py-0.5 text-[11px] font-medium text-muted-foreground opacity-0 transition-opacity group-hover:opacity-100 hover:text-foreground focus-visible:opacity-100"
+              className="rounded-md border border-border px-2 py-1 text-xs font-medium text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-ring"
             >
               {next === "in_progress" ? "Start →" : "← To do"}
             </button>
@@ -564,6 +575,7 @@ function BoardCard({
           {error}
         </p>
       ) : null}
+      <TaskReminderForTask task={task}/>
     </article>
   )
 }

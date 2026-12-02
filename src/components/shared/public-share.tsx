@@ -7,6 +7,7 @@ import { createViewerLink, manageViewerLinks } from "@/lib/auth/viewer-link-acti
 export function PublicShare({ resourceId, kind, asset, storedFile = false }: { resourceId: string; kind: "project" | "asset"; storedFile?: boolean; asset?: { title: string; description: string; url: string; type: string } }) {
   const { activeOrganization } = useOrganization()
   const [open, setOpen] = useState(false)
+  const [includeProjectFiles,setIncludeProjectFiles]=useState(false)
   const [pending, setPending] = useState<"create" | "revoke" | null>(null)
   const [loadingLinks, setLoadingLinks] = useState(false)
   const [copying, setCopying] = useState(false)
@@ -37,7 +38,7 @@ export function PublicShare({ resourceId, kind, asset, storedFile = false }: { r
     if (busy.current) return
     busy.current = true; setPending("create"); setMessage("")
     try {
-      const result = await createViewerLink({ organizationId, resourceId, kind, asset })
+      const result = await createViewerLink({ organizationId, resourceId, kind, asset, includeProjectFiles })
       if (result.path) { setUrl(new URL(result.path, window.location.origin).href); setMessage("Link ready. Use Copy link below."); void manage() }
       else setMessage(result.error ?? "Could not create link.")
     } catch { setMessage("Could not create link.") }
@@ -47,7 +48,8 @@ export function PublicShare({ resourceId, kind, asset, storedFile = false }: { r
     <Button type="button" variant="outline" onClick={() => { setOpen(!open); if (!open) void manage() }}>Share with external viewers</Button>
     {open ? <div className="mt-3 grid gap-3 text-sm">
       <p>Anyone with this link can view it without signing in. The link expires in 7 days. You can revoke it here.</p>
-      <p>{kind === "project" ? "Shares a snapshot of the project name, description, status, due date and all current active tasks (titles, descriptions, statuses and due dates). Member identities, comments, campaigns and assets are excluded." : storedFile ? "Shares this file version, its name, description and type. Anyone with the link can download this file." : "Shares a snapshot of this asset's name, description, type and file URL. The source file's own access rules still apply."} Later changes require a new link.</p>
+      <p>{kind === "project" ? "Shares a snapshot of the project name, description, status, due date and all current active tasks (titles, descriptions, statuses and due dates). Member identities, comments and campaigns are excluded. Files are excluded unless you enable downloads below." : storedFile ? "Shares this file version, its name, description and type. Anyone with the link can download this file." : "Shares a snapshot of this asset's name, description, type and file URL. The source file's own access rules still apply."} Later changes require a new link.</p>
+      {kind==="project"?<label className="flex items-start gap-3 rounded-lg border p-3"><input type="checkbox" checked={includeProjectFiles} disabled={pending!==null} onChange={event=>setIncludeProjectFiles(event.target.checked)} className="mt-1"/><span><strong>Allow project file downloads</strong><span className="mt-1 block text-muted-foreground">Includes current uploaded files linked directly to this project. Anyone with the link can download those versions. Later uploads are excluded. Downloaded copies cannot be recalled.</span></span></label>:null}
       {asset ? <div className="rounded bg-muted p-3"><strong>{asset.title}</strong><p className="whitespace-pre-wrap">{asset.description}</p><p className="break-all">{storedFile ? "File download included" : asset.url || "No file URL"}</p></div> : null}
       <div><Button type="button" disabled={pending !== null} onClick={() => void create()}>{pending === "create" ? "Creating link…" : "Create public view-only link"}</Button></div>
       {loadingLinks ? <p role="status" className="text-xs text-muted-foreground">Loading existing links… You can create a new link while this loads.</p> : null}
